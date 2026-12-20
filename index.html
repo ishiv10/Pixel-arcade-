@@ -208,7 +208,7 @@ function onState(){
 
 /* ---- views ---- */
 const win3=b=>{for(const[a,c,d]of[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]])if(b[a]&&b[a]===b[c]&&b[a]===b[d])return b[a];return b.every(x=>x)?"d":null};
-const top=(ps,k,strict)=>{const c={};ps.forEach(p=>{const v=pv(p)[k];if(v)c[v]=(c[v]||0)+1});const e=Object.entries(c).sort((a,b)=>b[1]-a[1]);return e.length&&(!strict||e.length<2||e[0][1]>e[1][1])?e[0][0]:null};
+const tp=(ps,k,strict)=>{const c={};ps.forEach(p=>{const v=pv(p)[k];if(v)c[v]=(c[v]||0)+1});const e=Object.entries(c).sort((a,b)=>b[1]-a[1]);return e.length&&(!strict||e.length<2||e[0][1]>e[1][1])?e[0][0]:null};
 const winM=(ro,d)=>{const al=Object.keys(ro).filter(i=>!d.includes(i)),m=al.filter(i=>ro[i]==="M").length;return m===0?"المواطنين 🎉":m>=al.length-m?"المافيا 😈":""};
 const hb=(l,f,c)=>H("button",c||"",l,f);
 const V={
@@ -309,10 +309,10 @@ m(g){const ph=S.ph||"lobby",ro=S.ro||{},d=S.dead||[],mp=peers.find(p=>p.isMe),id
     const ids=ps.map(p=>p.peer).sort(()=>Math.random()-.5),k=ids.length>=7?2:1,ro2={};
     ids.forEach((x,i)=>ro2[x]=i<k?"M":i===k?"D":i===k+1&&ids.length>=5?"C":"V");
     fresh({g:"m",ph:"night",ro:ro2,dead:[],msg:"بدأت الليلة الأولى 🌙",cop:null,win:""})}));
-  if(ph==="night")g.append(hb("انتهى الليل",()=>{const dd=[...d],by=x=>alive.filter(p=>ro[p.peer]===x),v=top(by("M"),"mv"),sv=top(by("D"),"dv"),cp=by("C")[0],ct=cp&&pv(cp).cv;
+  if(ph==="night")g.append(hb("انتهى الليل",()=>{const dd=[...d],by=x=>alive.filter(p=>ro[p.peer]===x),v=tp(by("M"),"mv"),sv=tp(by("D"),"dv"),cp=by("C")[0],ct=cp&&pv(cp).cv;
     let msg="ما أحد انقتل الليلة 🙏";if(v&&v!==sv){dd.push(v);msg="💀 انقتل "+nmId(v)}
     const w=winM(ro,dd);upd({ph:w?"end":"day",dead:dd,msg,cop:cp&&ct?{to:cp.peer,t:nmId(ct),m:ro[ct]==="M"}:null,win:w,n:(S.n||0)+1})}));
-  if(ph==="day")g.append(hb("انتهى التصويت",()=>{const dd=[...d],v=top(alive,"vt",1);if(v)dd.push(v);
+  if(ph==="day")g.append(hb("انتهى التصويت",()=>{const dd=[...d],v=tp(alive,"vt",1);if(v)dd.push(v);
     const msg=v?"🗳️ طُرد "+nmId(v)+" وكان "+RN[ro[v]]:"تعادل بالتصويت، ما أحد انطرد",w=winM(ro,dd);
     upd({ph:w?"end":"night",dead:dd,msg,cop:null,win:w,n:(S.n||0)+1})}))}
 };
