@@ -3,6 +3,7 @@ const http = require("http"), fs = require("fs"), path = require("path"), crypto
 const PORT = process.env.PORT || 3000;
 const DATA = process.env.DATA_DIR || __dirname, UF = path.join(DATA, "users.json");
 const TOPICS = new Set(["st", "chat", "dr"]);
+const GAMES = new Set(["sj", "hr", "m", "o", "cn", "tb", "mt", "qz", "d", "cl", "ord"]);
 let DB = { users: {}, secret: "" };
 try { DB = JSON.parse(fs.readFileSync(UF, "utf8")); } catch (e) {}
 if (!DB.secret) DB.secret = crypto.randomBytes(32).toString("hex");
@@ -61,23 +62,45 @@ http.createServer((req, res) => {
       json(res, 200, { token: mkTok(a.name), name: a.name, emoji: a.emoji });
     });
   }
+  if (u.pathname === "/api/time") return json(res, 200, { t: Date.now() });
   if (u.pathname === "/api/me") {
     const a = chk(bearer(req));
-    return a ? json(res, 200, { name: a.name, emoji: a.emoji }) : json(res, 401, { err: "سجّل دخول" });
+    return a ? json(res, 200, { name: a.name, emoji: a.emoji, st: a.st || { p: 0, w: 0, pt: 0, g: {} } }) : json(res, 401, { err: "سجّل دخول" });
+  }
+  if (u.pathname === "/api/top") {
+    const L = Object.values(DB.users).filter(x => x.st && x.st.p).map(x => ({ name: x.name, emoji: x.emoji, p: x.st.p, w: x.st.w, pt: x.st.pt }));
+    return json(res, 200, { pts: [...L].sort((a, b) => b.pt - a.pt).slice(0, 20), wins: [...L].sort((a, b) => b.w - a.w || b.pt - a.pt).slice(0, 20) });
+  }
+  if (req.method === "POST" && u.pathname === "/api/stat") {
+    const a = chk(bearer(req));
+    if (!a) return json(res, 401, { err: "سجّل دخول" });
+    return body(req, res, d => {
+      if (!GAMES.has(d.g)) return json(res, 400, { err: "x" });
+      if (Date.now() - (a.last || 0) < 20000) return json(res, 429, { err: "x" });
+      a.last = Date.now();
+      const pt = Math.max(0, Math.min(3000, parseInt(d.pts) || 0)), w = d.win ? 1 : 0;
+      a.st = a.st || { p: 0, w: 0, pt: 0, g: {} };
+      a.st.p++; a.st.w += w; a.st.pt += pt;
+      const g = a.st.g[d.g] = a.st.g[d.g] || { p: 0, w: 0 };
+      g.p++; g.w += w;
+      save();
+      json(res, 200, { ok: 1 });
+    });
   }
 
   if (u.pathname === "/events") {
     const acc = chk(u.searchParams.get("t"));
     if (!acc) return res.writeHead(401).end();
-    const rn = clean(u.searchParams.get("room")), id = clean(u.searchParams.get("peer")), k = clean(u.searchParams.get("k"));
-    if (!rn || !id || k.length < 8) return res.writeHead(400).end();
+    const rn = clean(u.searchParams.get("room")), id = "u_" + acc.name.toLowerCase(), k = clean(u.searchParams.get("k"));
+    if (!rn || k.length < 8) return res.writeHead(400).end();
     if (!rooms.has(rn)) rooms.set(rn, new Map());
     const r = rooms.get(rn);
     if (r.size >= 40 && !r.has(id)) return res.writeHead(503).end();
     res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-cache", Connection: "keep-alive", "X-Accel-Buffering": "no" });
     const old = r.get(id), label = acc.emoji + " " + acc.name;
+    if (old) { try { old.res.end(); } catch (e) {} }
     r.set(id, { presence: old ? old.presence : { name: label }, res, k, label });
-    bc(r, { t: "peers", peers: snap(r), joined: old ? [] : [id], left: [] });
+    bc(r, { t: "peers", peers: snap(r), joined: [id], left: [] });
     const ka = setInterval(() => res.write(": k\n\n"), 20000);
     req.on("close", () => {
       clearInterval(ka);
